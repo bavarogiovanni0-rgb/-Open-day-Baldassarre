@@ -60,7 +60,7 @@ export default async function handler(req, res) {
         const previous = catalog.items[id];
         const updated = design.updated_at || design.updatedAt || '';
         const normalized = normalizeName(title);
-        const canvaUrl = 'https://www.canva.com/design/' + encodeURIComponent(id) + '/edit';
+        const canvaUrl = 'https://www.canva.com/design/' + encodeURIComponent(id) + '/view';
         if (previous) {
           previous.title = title;
           previous.normalized = normalized;
@@ -122,7 +122,7 @@ export default async function handler(req, res) {
         current.title = item.title;
         current.normalized = item.normalized;
         current.updated_at = item.updated_at;
-        current.canvaUrl = current.canvaUrl || ('https://www.canva.com/design/' + encodeURIComponent(item.design_id) + '/edit');
+        current.canvaUrl = 'https://www.canva.com/design/' + encodeURIComponent(item.design_id) + '/view';
         catalog.items[item.design_id] = current;
         completed++;
       } catch (error) {
