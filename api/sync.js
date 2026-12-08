@@ -1,5 +1,5 @@
 import { put } from '@vercel/blob';
-import { json, sameSecret, readJson, writeJson, getCanvaToken, canvaFetch, normalizeName, isStudentTitle } from './_lib.js';
+import { json, sameSecret, readJson, writeJson, getCanvaToken, canvaFetch, normalizeName } from './_lib.js';
 
 async function startExport(token, designId, type) {
   const data = await canvaFetch('/exports', token, {
@@ -40,7 +40,6 @@ export default async function handler(req, res) {
   if (!cronAuthorized && !adminAuthorized) {
     return json(res, 401, { error: 'Chiave amministratore non valida.' });
   }
-  const requestedName = normalizeName(req.query?.name || new URL(req.url, 'https://local.invalid').searchParams.get('name'));
 
   try {
     const token = await getCanvaToken();
@@ -56,31 +55,40 @@ export default async function handler(req, res) {
       for (const design of designs) {
         const id = design.id || design.design_id;
         const title = design.title || '';
-        if (!id || !isStudentTitle(title)) continue;
-        if (requestedName && normalizeName(title) !== requestedName) continue;
+        if (!id || !title) continue;
         seen.add(id);
         const previous = catalog.items[id];
         const updated = design.updated_at || design.updatedAt || '';
-        if (previous && previous.updated_at === updated) continue;
-        if (catalog.pending.some(p => p.design_id === id)) continue;
-        catalog.pending.push({ design_id: id, title, normalized: normalizeName(title), updated_at: updated, kind: 'pdf', job_id: null });
-        catalog.pending.push({ design_id: id, title, normalized: normalizeName(title), updated_at: updated, kind: 'png', job_id: null });
+        const normalized = normalizeName(title);
+        const canvaUrl = design.urls?.edit_url || design.url || ('https://www.canva.com/design/' + encodeURIComponent(id) + '/edit');
+        if (previous) {
+          previous.title = title;
+          previous.normalized = normalized;
+          previous.canvaUrl = canvaUrl;
+        }
+        const changed = !previous || previous.updated_at !== updated;
+        const neededKinds = changed
+          ? ['pdf', 'png']
+          : [
+              ...(!previous?.pdfPath ? ['pdf'] : []),
+              ...(!previous?.pages?.length ? ['png'] : []),
+            ];
+        for (const kind of neededKinds) {
+          const alreadyPending = catalog.pending.some(p => p.design_id === id && p.kind === kind);
+          if (!alreadyPending) catalog.pending.push({
+            design_id: id, title, normalized, updated_at: updated, kind, job_id: null,
+          });
+        }
       }
       continuation = data.continuation || null;
       pageCount++;
     } while (continuation && pageCount < 10);
 
-    // When an administrator requests one title, process only that title's export jobs.
-    const unrelatedPending = requestedName
-      ? catalog.pending.filter(item => item.normalized !== requestedName)
-      : [];
-    const workPending = requestedName
-      ? catalog.pending.filter(item => item.normalized === requestedName)
-      : catalog.pending;
+    // Process pending exports for every discovered Canva presentation.
 
     // Create at most two export jobs per run, so a large Canva account is processed gradually.
     let created = 0;
-    for (const item of workPending) {
+    for (const item of catalog.pending) {
       if (created >= 2) break;
       if (item.job_id) continue;
       try {
@@ -93,10 +101,10 @@ export default async function handler(req, res) {
       }
     }
 
-    const remaining = [...unrelatedPending];
+    const remaining = [];
     let completed = 0;
     let checked = 0;
-    for (const item of workPending) {
+    for (const item of catalog.pending) {
       if (item.failed) continue;
       if (!item.job_id) { remaining.push(item); continue; }
       if (checked >= 5) { remaining.push(item); continue; }
@@ -107,13 +115,14 @@ export default async function handler(req, res) {
         if (result.failed) continue;
         const current = catalog.items[item.design_id] || {
           id: item.design_id, title: item.title, normalized: item.normalized,
-          updated_at: item.updated_at, pdfPath: null, pages: [],
+          updated_at: item.updated_at, pdfPath: null, pages: [], canvaUrl: 'https://www.canva.com/design/' + encodeURIComponent(item.design_id) + '/edit',
         };
         if (item.kind === 'pdf') current.pdfPath = result.paths[0];
         if (item.kind === 'png') current.pages = result.paths;
         current.title = item.title;
         current.normalized = item.normalized;
         current.updated_at = item.updated_at;
+        current.canvaUrl = current.canvaUrl || ('https://www.canva.com/design/' + encodeURIComponent(item.design_id) + '/edit');
         catalog.items[item.design_id] = current;
         completed++;
       } catch (error) {
@@ -126,7 +135,7 @@ export default async function handler(req, res) {
     await writeJson('private/catalog.json', catalog);
     return json(res, 200, {
       ok: true, designs_found: seen.size,
-      pending_exports: requestedName ? remaining.filter(item => item.normalized === requestedName).length : remaining.length,
+      pending_exports: remaining.length,
       export_jobs_started: created, exports_completed: completed, synced_at: catalog.synced_at,
     });
   } catch (error) {
