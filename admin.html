@@ -4,7 +4,7 @@
 <body><main class="card"><h1>Collega Canva</h1><p>Questa pagina serve solo all'amministratore del sito. Inserisci la chiave amministratore configurata su Vercel; non è il codice Canva e non va condivisa.</p>
 <input id="key" type="password" autocomplete="off" placeholder="Chiave amministratore">
 <button id="connect">Collega il mio account Canva</button>
-<button id="sync">Importa la presentazione “Marco zaza”</button><div id="msg"></div>
+<button id="sync">Importa tutte le presentazioni Canva</button><div id="msg"></div>
 <p><small>Dopo il collegamento, premi “Importa” per copiare PDF e anteprime nel catalogo privato del sito. Le credenziali restano nel Blob privato.</small></p></main>
 <script>
 const params=new URLSearchParams(location.search);
@@ -17,20 +17,20 @@ document.getElementById('sync').onclick=async()=>{
  button.disabled=true; msg.textContent='Importazione da Canva in corso…';
  try{
   let done=false;
-  for(let i=0;i<30;i++){
-   const r=await fetch('/api/sync?name='+encodeURIComponent('Marco zaza'),{
+  for(let i=0;i<120;i++){
+   const r=await fetch('/api/sync',{
     method:'POST',headers:{'x-admin-key':key}
    });
    const d=await r.json();
    if(!r.ok) throw new Error(d.error||'Errore durante la sincronizzazione.');
-   msg.textContent='Sto importando “Marco zaza”… esportazioni in attesa: '+d.pending_exports+'.';
+   msg.textContent='Importazione di tutte le presentazioni in corso… esportazioni in attesa: '+d.pending_exports+'.';
    if(d.pending_exports===0){
-    msg.textContent='Importazione completata. Ora puoi cercare “Marco zaza” nel sito.';
+    msg.textContent='Importazione completata. Ora puoi cercare le presentazioni nel sito.';
     done=true;break;
    }
    await new Promise(resolve=>setTimeout(resolve,2500));
   }
-  if(!done) msg.textContent='Importazione avviata ma Canva sta ancora preparando i file. Riprova tra poco.';
+  if(!done) msg.textContent='Importazione ancora in corso: premi di nuovo il pulsante tra poco per continuare.';
  }catch(e){msg.textContent=e.message||'Errore durante l’importazione.';}
  finally{button.disabled=false;}
 };
