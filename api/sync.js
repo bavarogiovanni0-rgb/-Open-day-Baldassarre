@@ -60,11 +60,12 @@ export default async function handler(req, res) {
         const previous = catalog.items[id];
         const updated = design.updated_at || design.updatedAt || '';
         const normalized = normalizeName(title);
-        const canvaUrl = 'https://www.canva.com/design/' + encodeURIComponent(id) + '/view';
+        const canvaUrl = design.urls?.view_url || design.urls?.edit_url || ('https://www.canva.com/design/' + encodeURIComponent(id) + '/view');
         if (previous) {
           previous.title = title;
           previous.normalized = normalized;
           previous.canvaUrl = canvaUrl;
+          previous.viewUrl = design.urls?.view_url || previous.viewUrl || null;
         }
         const changed = !previous || previous.updated_at !== updated;
         const neededKinds = changed
@@ -115,14 +116,14 @@ export default async function handler(req, res) {
         if (result.failed) continue;
         const current = catalog.items[item.design_id] || {
           id: item.design_id, title: item.title, normalized: item.normalized,
-          updated_at: item.updated_at, pdfPath: null, pages: [], canvaUrl: 'https://www.canva.com/design/' + encodeURIComponent(item.design_id) + '/edit',
+          updated_at: item.updated_at, pdfPath: null, pages: [], canvaUrl: 'https://www.canva.com/design/' + encodeURIComponent(item.design_id) + '/edit', viewUrl: null,
         };
         if (item.kind === 'pdf') current.pdfPath = result.paths[0];
         if (item.kind === 'png') current.pages = result.paths;
         current.title = item.title;
         current.normalized = item.normalized;
         current.updated_at = item.updated_at;
-        current.canvaUrl = 'https://www.canva.com/design/' + encodeURIComponent(item.design_id) + '/view';
+        current.canvaUrl = current.viewUrl || ('https://www.canva.com/design/' + encodeURIComponent(item.design_id) + '/view');
         catalog.items[item.design_id] = current;
         completed++;
       } catch (error) {
