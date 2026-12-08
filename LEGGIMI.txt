@@ -1,0 +1,40 @@
+SITO OPEN DAY - PRESENTAZIONI CANVA
+
+Il sito pubblico è: https://opendaybaldassarre.vercel.app
+
+COME FUNZIONA
+- Le famiglie scrivono nome e cognome nella pagina iniziale.
+- Il sito cerca il titolo esatto tra le presentazioni sincronizzate.
+- PDF e anteprime vengono conservati in Vercel Blob PRIVATO e serviti dal backend.
+- Il collegamento Canva viene autorizzato dall'amministratore, non dai genitori.
+- La sincronizzazione è programmata tramite GitHub Actions ogni 5 minuti (può subire ritardi del servizio).
+
+CONFIGURAZIONE (una sola volta)
+1. In Vercel, il Blob deve essere PRIVATO e collegato a questo progetto. Vercel crea automaticamente BLOB_READ_WRITE_TOKEN.
+2. In Vercel > Settings > Environment Variables, aggiungere:
+   CANVA_CLIENT_ID       valore Client ID dell'app Canva
+   CANVA_CLIENT_SECRET   valore Client Secret dell'app Canva
+   CANVA_REDIRECT_URI    https://opendaybaldassarre.vercel.app/api/canva-callback
+   ADMIN_SETUP_KEY       una chiave lunga scelta dall'amministratore
+   CRON_SECRET           un'altra chiave lunga e casuale
+   Selezionare Production (e, se desiderato, Preview e Development) per ciascuna variabile.
+3. In Canva Developers > app > Redirect URLs, aggiungere esattamente:
+   https://opendaybaldassarre.vercel.app/api/canva-callback
+4. L'app Canva deve avere gli scope di sola lettura:
+   design:meta:read
+   design:content:read
+5. Aprire /admin.html, inserire ADMIN_SETUP_KEY e premere "Collega il mio account Canva".
+   Accedere con l'account Canva Education che contiene le presentazioni e autorizzare.
+6. In GitHub > repository > Settings > Secrets and variables > Actions, creare il repository secret CRON_SECRET con lo stesso valore configurato in Vercel.
+7. In GitHub > Actions, abilitare i workflow se richiesto. "Sync Canva presentations" può anche essere avviato con Run workflow.
+
+TITOLI
+Per essere riconosciute automaticamente, le presentazioni devono avere un titolo composto da nome e cognome (o nome + due cognomi), senza descrizioni aggiuntive, ad esempio "Mario Rossi".
+
+PRIVACY
+La ricerca pubblica non richiede un codice, come richiesto. Chi conosce il nome completo di uno studente può quindi vedere la sua presentazione. Prima dell'evento, la scuola deve verificare di avere le autorizzazioni necessarie per pubblicare i lavori degli studenti.
+
+NOTE TECNICHE
+- I token Canva e i file esportati sono conservati nel Blob privato, mai nel codice pubblico.
+- Non inserire Client Secret, token o chiavi nei file GitHub e non inviarli in chat.
+- Gli export Canva sono asincroni: le anteprime e i PDF possono comparire alcuni minuti dopo la sincronizzazione.
