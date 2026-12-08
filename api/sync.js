@@ -60,7 +60,16 @@ export default async function handler(req, res) {
         const previous = catalog.items[id];
         const updated = design.updated_at || design.updatedAt || '';
         const normalized = normalizeName(title);
-        const canvaUrl = design.urls?.view_url || design.urls?.edit_url || ('https://www.canva.com/design/' + encodeURIComponent(id) + '/view');
+        const canvaUrl = design.urls?.view_url || design.urls?.edit_url || null;
+        // Publish the title in the catalog immediately. PDF and page previews
+        // are filled asynchronously as Canva export jobs finish.
+        if (!previous) {
+          catalog.items[id] = {
+            id, title, normalized, updated_at: updated,
+            pdfPath: null, pages: [],
+            canvaUrl, viewUrl: design.urls?.view_url || null,
+          };
+        }
         if (previous) {
           previous.title = title;
           previous.normalized = normalized;
