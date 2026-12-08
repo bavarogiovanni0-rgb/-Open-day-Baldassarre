@@ -48,7 +48,7 @@ export default async function handler(req, res) {
     let continuation = null;
     let pageCount = 0;
     do {
-      const query = new URLSearchParams({ ownership: 'owned', sort_by: 'modified_descending', limit: '100' });
+      const query = new URLSearchParams({ ownership: 'any', sort_by: 'modified_descending', limit: '100' });
       if (continuation) query.set('continuation', continuation);
       const data = await canvaFetch('/designs?' + query.toString(), token);
       const designs = data.items || data.designs || [];
@@ -60,7 +60,7 @@ export default async function handler(req, res) {
         const previous = catalog.items[id];
         const updated = design.updated_at || design.updatedAt || '';
         const normalized = normalizeName(title);
-        const canvaUrl = design.urls?.edit_url || design.url || ('https://www.canva.com/design/' + encodeURIComponent(id) + '/edit');
+        const canvaUrl = 'https://www.canva.com/design/' + encodeURIComponent(id) + '/edit';
         if (previous) {
           previous.title = title;
           previous.normalized = normalized;
