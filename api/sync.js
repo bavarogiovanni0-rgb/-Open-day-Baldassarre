@@ -125,7 +125,8 @@ export default async function handler(req, res) {
     catalog.synced_at = new Date().toISOString();
     await writeJson('private/catalog.json', catalog);
     return json(res, 200, {
-      ok: true, designs_found: seen.size, pending_exports: remaining.length,
+      ok: true, designs_found: seen.size,
+      pending_exports: requestedName ? remaining.filter(item => item.normalized === requestedName).length : remaining.length,
       export_jobs_started: created, exports_completed: completed, synced_at: catalog.synced_at,
     });
   } catch (error) {
