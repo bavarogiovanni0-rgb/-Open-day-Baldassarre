@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     const item = matches.sort((a,b) => String(b.updated_at).localeCompare(String(a.updated_at)))[0];
     return json(res, 200, {
       found: true, title: item.title,
-      canvaUrl: item.canvaUrl || ('https://www.canva.com/design/' + encodeURIComponent(item.id) + '/edit'),
+      canvaUrl: 'https://www.canva.com/design/' + encodeURIComponent(item.id) + '/view',
       pdf: item.pdfPath ? '/api/file?path=' + encodeURIComponent(item.pdfPath) : null,
       pages: (item.pages || []).map(path => '/api/file?path=' + encodeURIComponent(path)),
     });
