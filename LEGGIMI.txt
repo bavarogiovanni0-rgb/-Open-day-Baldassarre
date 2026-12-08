@@ -1,6 +1,6 @@
 SITO OPEN DAY - PRESENTAZIONI CANVA
 
-Il sito pubblico è: https://opendaybaldassarre.vercel.app
+Il sito pubblico è: https://openday-baldassarre-nuovo.vercel.app
 
 COME FUNZIONA
 - Le famiglie scrivono nome e cognome nella pagina iniziale.
@@ -14,12 +14,12 @@ CONFIGURAZIONE (una sola volta)
 2. In Vercel > Settings > Environment Variables, aggiungere:
    CANVA_CLIENT_ID       valore Client ID dell'app Canva
    CANVA_CLIENT_SECRET   valore Client Secret dell'app Canva
-   CANVA_REDIRECT_URI    https://opendaybaldassarre.vercel.app/api/canva-callback
+   CANVA_REDIRECT_URI    https://openday-baldassarre-nuovo.vercel.app/api/canva-callback
    ADMIN_SETUP_KEY       una chiave lunga scelta dall'amministratore
    CRON_SECRET           un'altra chiave lunga e casuale
    Selezionare Production (e, se desiderato, Preview e Development) per ciascuna variabile.
 3. In Canva Developers > app > Redirect URLs, aggiungere esattamente:
-   https://opendaybaldassarre.vercel.app/api/canva-callback
+   https://openday-baldassarre-nuovo.vercel.app/api/canva-callback
 4. L'app Canva deve avere gli scope di sola lettura:
    design:meta:read
    design:content:read
