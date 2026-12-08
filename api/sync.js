@@ -35,9 +35,12 @@ async function saveExport(token, pending) {
 
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'POST') return json(res, 405, { error: 'Metodo non consentito.' });
-  if (!sameSecret((req.headers.authorization || '').replace(/^Bearer\s+/i, ''), process.env.CRON_SECRET)) {
-    return json(res, 401, { error: 'Non autorizzato.' });
+  const cronAuthorized = sameSecret((req.headers.authorization || '').replace(/^Bearer\s+/i, ''), process.env.CRON_SECRET);
+  const adminAuthorized = sameSecret(req.headers['x-admin-key'], process.env.ADMIN_SETUP_KEY);
+  if (!cronAuthorized && !adminAuthorized) {
+    return json(res, 401, { error: 'Chiave amministratore non valida.' });
   }
+  const requestedName = normalizeName(req.query?.name || new URL(req.url, 'https://local.invalid').searchParams.get('name'));
 
   try {
     const token = await getCanvaToken();
@@ -54,6 +57,7 @@ export default async function handler(req, res) {
         const id = design.id || design.design_id;
         const title = design.title || '';
         if (!id || !isStudentTitle(title)) continue;
+        if (requestedName && normalizeName(title) !== requestedName) continue;
         seen.add(id);
         const previous = catalog.items[id];
         const updated = design.updated_at || design.updatedAt || '';
@@ -66,9 +70,17 @@ export default async function handler(req, res) {
       pageCount++;
     } while (continuation && pageCount < 10);
 
+    // When an administrator requests one title, process only that title's export jobs.
+    const unrelatedPending = requestedName
+      ? catalog.pending.filter(item => item.normalized !== requestedName)
+      : [];
+    const workPending = requestedName
+      ? catalog.pending.filter(item => item.normalized === requestedName)
+      : catalog.pending;
+
     // Create at most two export jobs per run, so a large Canva account is processed gradually.
     let created = 0;
-    for (const item of catalog.pending) {
+    for (const item of workPending) {
       if (created >= 2) break;
       if (item.job_id) continue;
       try {
@@ -81,10 +93,10 @@ export default async function handler(req, res) {
       }
     }
 
-    const remaining = [];
+    const remaining = [...unrelatedPending];
     let completed = 0;
     let checked = 0;
-    for (const item of catalog.pending) {
+    for (const item of workPending) {
       if (item.failed) continue;
       if (!item.job_id) { remaining.push(item); continue; }
       if (checked >= 5) { remaining.push(item); continue; }
