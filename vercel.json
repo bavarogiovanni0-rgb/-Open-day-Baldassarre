@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "canva-auto-sync": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/sync",
+      "requestMethod": "POST",
+      "timezone": "Europe/Rome"
+    }
+  }
+}
