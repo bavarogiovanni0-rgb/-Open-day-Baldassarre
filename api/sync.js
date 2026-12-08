@@ -77,7 +77,7 @@ export default async function handler(req, res) {
         for (const kind of neededKinds) {
           const alreadyPending = catalog.pending.some(p => p.design_id === id && p.kind === kind);
           if (!alreadyPending) catalog.pending.push({
-            design_id: id, title, normalized, updated_at: updated, kind, job_id: null,
+            design_id: id, title, normalized, updated_at: updated, view_url: design.urls?.view_url || design.urls?.edit_url || null, kind, job_id: null,
           });
         }
       }
@@ -116,13 +116,14 @@ export default async function handler(req, res) {
         if (result.failed) continue;
         const current = catalog.items[item.design_id] || {
           id: item.design_id, title: item.title, normalized: item.normalized,
-          updated_at: item.updated_at, pdfPath: null, pages: [], canvaUrl: 'https://www.canva.com/design/' + encodeURIComponent(item.design_id) + '/edit', viewUrl: null,
+          updated_at: item.updated_at, pdfPath: null, pages: [], canvaUrl: item.view_url || ('https://www.canva.com/design/' + encodeURIComponent(item.design_id) + '/edit'), viewUrl: item.view_url || null,
         };
         if (item.kind === 'pdf') current.pdfPath = result.paths[0];
         if (item.kind === 'png') current.pages = result.paths;
         current.title = item.title;
         current.normalized = item.normalized;
         current.updated_at = item.updated_at;
+        current.viewUrl = item.view_url || current.viewUrl || null;
         current.canvaUrl = current.viewUrl || ('https://www.canva.com/design/' + encodeURIComponent(item.design_id) + '/view');
         catalog.items[item.design_id] = current;
         completed++;
