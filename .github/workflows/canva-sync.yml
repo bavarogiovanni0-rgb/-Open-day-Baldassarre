@@ -30,4 +30,4 @@ jobs:
           curl --fail-with-body --silent --show-error \
             --retry 2 --retry-delay 5 --retry-all-errors \
             -H "Authorization: Bearer $CRON_SECRET" \
-            "https://openday-baldassarre-nuovo.vercel.app/api/sync"
+            "https://openday-baldassarre-2026-yo-c184.vercel.app/api/sync"
