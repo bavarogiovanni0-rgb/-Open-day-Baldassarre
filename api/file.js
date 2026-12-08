@@ -15,7 +15,7 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'private, max-age=60');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     if (file.blob?.contentType === 'application/pdf') {
-      res.setHeader('Content-Disposition', 'inline; filename="presentazione.pdf"');
+      res.setHeader('Content-Disposition', 'attachment; filename="presentazione.pdf"');
     }
     return res.end(Buffer.from(await new Response(file.stream).arrayBuffer()));
   } catch (error) {
