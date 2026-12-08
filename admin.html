@@ -3,11 +3,37 @@
 <style>body{font-family:system-ui,sans-serif;background:#f6f4ef;color:#202124;margin:0;padding:24px}.card{max-width:560px;margin:8vh auto;background:white;border-radius:18px;padding:26px;box-shadow:0 4px 24px #0001}input,button{width:100%;box-sizing:border-box;padding:14px;border:1px solid #ccc;border-radius:10px;font-size:1rem;margin-top:12px}button{background:#286b58;color:white;border:0;font-weight:600}small{color:#555}#msg{margin-top:16px}</style></head>
 <body><main class="card"><h1>Collega Canva</h1><p>Questa pagina serve solo all'amministratore del sito. Inserisci la chiave amministratore configurata su Vercel; non è il codice Canva e non va condivisa.</p>
 <input id="key" type="password" autocomplete="off" placeholder="Chiave amministratore">
-<button id="connect">Collega il mio account Canva</button><div id="msg"></div>
-<p><small>Dopo l'autorizzazione, Canva tornerà automaticamente qui. Le credenziali saranno conservate nel Blob privato, non nel sito pubblico.</small></p></main>
+<button id="connect">Collega il mio account Canva</button>
+<button id="sync">Importa la presentazione “Marco zaza”</button><div id="msg"></div>
+<p><small>Dopo il collegamento, premi “Importa” per copiare PDF e anteprime nel catalogo privato del sito. Le credenziali restano nel Blob privato.</small></p></main>
 <script>
 const params=new URLSearchParams(location.search);
-if(params.get('connected')==='1') document.getElementById('msg').textContent='Canva è collegato. La sincronizzazione partirà automaticamente.';
+if(params.get('connected')==='1') document.getElementById('msg').textContent='Canva è collegato. Ora puoi importare la presentazione.';
+document.getElementById('sync').onclick=async()=>{
+ const msg=document.getElementById('msg');
+ const key=document.getElementById('key').value;
+ if(!key){msg.textContent='Inserisci prima la chiave amministratore.';return;}
+ const button=document.getElementById('sync');
+ button.disabled=true; msg.textContent='Importazione da Canva in corso…';
+ try{
+  let done=false;
+  for(let i=0;i<30;i++){
+   const r=await fetch('/api/sync?name='+encodeURIComponent('Marco zaza'),{
+    method:'POST',headers:{'x-admin-key':key}
+   });
+   const d=await r.json();
+   if(!r.ok) throw new Error(d.error||'Errore durante la sincronizzazione.');
+   msg.textContent='Sto importando “Marco zaza”… esportazioni in attesa: '+d.pending_exports+'.';
+   if(d.pending_exports===0){
+    msg.textContent='Importazione completata. Ora puoi cercare “Marco zaza” nel sito.';
+    done=true;break;
+   }
+   await new Promise(resolve=>setTimeout(resolve,2500));
+  }
+  if(!done) msg.textContent='Importazione avviata ma Canva sta ancora preparando i file. Riprova tra poco.';
+ }catch(e){msg.textContent=e.message||'Errore durante l’importazione.';}
+ finally{button.disabled=false;}
+};
 document.getElementById('connect').onclick=async()=>{
  const msg=document.getElementById('msg'); msg.textContent='Apro Canva…';
  try{
