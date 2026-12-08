@@ -27,6 +27,7 @@ button,.go{display:block;width:100%;margin-top:14px;padding:14px;font-size:1.05r
 <section id="ris">
 <h2 id="titolo"></h2>
 <a id="pdf" class="go" style="display:none" download="presentazione.pdf">Scarica il PDF della presentazione</a>
+<a id="canva" class="go" style="display:none" target="_blank" rel="noopener">Apri la presentazione su Canva</a>
 <div id="slide" style="margin-top:16px"></div>
 </section>
 </main>
@@ -53,9 +54,10 @@ async function search(){
   if(!data.found){el('msg').textContent='Non trovo ancora una presentazione con questo nome. Controlla la scrittura o riprova tra qualche minuto.';return;}
   el('titolo').textContent=data.title;
   if(data.pdf){el('pdf').href=data.pdf;el('pdf').style.display='block';}else{el('pdf').style.display='none';}
+  if(data.canvaUrl){el('canva').href=data.canvaUrl;el('canva').style.display='block';}else{el('canva').style.display='none';}
   pages=data.pages||[];const box=el('slide');box.replaceChildren();
   pages.forEach((src,i)=>{const img=document.createElement('img');img.src=src;img.alt=data.title+', pagina '+(i+1);img.loading='lazy';img.onclick=()=>openZoom(i);box.appendChild(img);});
-  el('msg').textContent=pages.length?'': 'Le anteprime non sono ancora pronte. Puoi provare a scaricare il PDF.';
+  el('msg').textContent=(!data.pdf?'Il PDF non è ancora pronto. ':'')+(pages.length?'':'Le anteprime non sono ancora pronte.');
   el('ris').style.display='block';
  }catch(error){el('msg').textContent=error.message||'Errore temporaneo. Riprova.';}
  finally{el('cerca').disabled=false;}
