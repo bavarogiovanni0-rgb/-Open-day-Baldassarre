@@ -4,11 +4,28 @@
 <body><main class="card"><h1>Collega Canva</h1><p>Questa pagina serve solo all'amministratore del sito. Inserisci la chiave amministratore configurata su Vercel; non è il codice Canva e non va condivisa.</p>
 <input id="key" type="password" autocomplete="off" placeholder="Chiave amministratore">
 <button id="connect">Collega il mio account Canva</button>
-<button id="sync">Importa tutte le presentazioni Canva</button><div id="msg"></div>
+<button id="sync">Importa tutte le presentazioni Canva</button>
+<input id="designLink" type="url" placeholder="Link Canva della presentazione da importare">
+<button id="importOne">Importa una presentazione specifica</button>
+<div id="msg"></div>
 <p><small>Dopo il collegamento, premi “Importa” per copiare PDF e anteprime nel catalogo privato del sito. Le credenziali restano nel Blob privato.</small></p></main>
 <script>
 const params=new URLSearchParams(location.search);
 if(params.get('connected')==='1') document.getElementById('msg').textContent='Canva è collegato. Ora puoi importare la presentazione.';
+document.getElementById('importOne').onclick=async()=>{
+ const msg=document.getElementById('msg');
+ const key=document.getElementById('key').value;
+ const url=document.getElementById('designLink').value.trim();
+ if(!key){msg.textContent='Inserisci prima la chiave amministratore.';return;}
+ if(!url){msg.textContent='Incolla il link Canva.';return;}
+ const button=document.getElementById('importOne'); button.disabled=true; msg.textContent='Aggiungo la presentazione al catalogo…';
+ try{
+  const r=await fetch('/api/import-design',{method:'POST',headers:{'Content-Type':'application/json','x-admin-key':key},body:JSON.stringify({url})});
+  const d=await r.json(); if(!r.ok) throw new Error(d.error||'Errore durante l’importazione.');
+  msg.textContent='Presentazione aggiunta: '+d.title+'. Ora premi “Importa tutte le presentazioni Canva” per completare PDF e anteprime.';
+ }catch(e){msg.textContent=e.message||'Errore.';}finally{button.disabled=false;}
+};
+
 document.getElementById('sync').onclick=async()=>{
  const msg=document.getElementById('msg');
  const key=document.getElementById('key').value;
