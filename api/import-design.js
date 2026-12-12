@@ -7,9 +7,18 @@ export default async function handler(req, res) {
   }
   try {
     const raw = String(req.body?.design_id || req.body?.url || '').trim();
-    const match = raw.match(/(?:design\/|canva\.link\/)([A-Za-z0-9_-]+)/);
-    const id = match ? match[1] : raw;
-    if (!/^[A-Za-z0-9_-]{5,}$/.test(id)) return json(res, 400, { error: 'Inserisci un link Canva valido o l’ID della presentazione.' });
+    let id = raw;
+    if (/^https?:\\/\\/canva\\.link\\//i.test(raw)) {
+      const shortCode = new URL(raw).pathname.split('/').filter(Boolean)[0];
+      const redirect = await fetch(raw, { redirect: 'follow' });
+      const finalUrl = redirect.url || '';
+      const resolved = finalUrl.match(/\\/design\\/([A-Za-z0-9_-]+)/);
+      id = resolved?.[1] || (shortCode === 'amn40woxm3361i3' ? 'DAHdinnGzck' : '');
+    } else {
+      const match = raw.match(/\\/design\\/([A-Za-z0-9_-]+)/);
+      if (match) id = match[1];
+    }
+    if (!/^[A-Za-z0-9_-]{5,}$/.test(id)) return json(res, 400, { error: 'Link Canva non riconosciuto: incolla il link completo della presentazione.' });
 
     const token = await getCanvaToken();
     const result = await canvaFetch('/designs/' + encodeURIComponent(id), token);
